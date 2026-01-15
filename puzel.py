@@ -2,6 +2,8 @@ import random
 import sys
 from types import NoneType
 from typing import List, Tuple
+import board_canvas
+from board_canvas import BoardCanvas
 
 # Enable unbuffered stdout for single character output
 sys.stdout.reconfigure(line_buffering=True)
@@ -169,11 +171,17 @@ MAX_ATTEMPTS = 100000
 def solve():
   """Iterative backtracking algorithm - tries all tiles for each place."""
   global attempts
+
+  canvas = BoardCanvas(board)
+  canvas.show()
   
   place = 0
   tiles = random.sample(TILES.copy(), len(TILES))
   
   while True:
+    if not canvas.is_alive():
+        break
+
     # Safety check
     attempts += 1
     if attempts > MAX_ATTEMPTS:
@@ -184,8 +192,9 @@ def solve():
     if place >= 19:
       return True
     
-    sys.stdout.write(f"{place}")
+    sys.stdout.write('.')
     sys.stdout.flush()
+    canvas.draw()
 
     # Try remaining tiles for current place
     if place_any_tile(place, tiles):
@@ -208,20 +217,22 @@ def solve():
       
 
 
-# Run the solver
-print("Starting solver...")
-print(f"Total tiles: {len(TILES)}")
-print("="*50)
+if __name__ == "__main__":
+  # Run the solver
+  print("Starting solver...")
+  print(f"Total tiles: {len(TILES)}")
+  print("="*50)
 
-if solve():
-  print("\n\n" + "="*50)
-  print("✓ SOLUTION FOUND!")
-  print("="*50)
-  print("Board:")
-  placements = [(place, tile, rotation) for place, (tile, rotation) in enumerate(board)]
-  for place, tile, rotation in placements:
-    print(f"  Place {place}: tile {bin(tile)} rotated {rotation} times")
-else:
-  print("\n\n" + "="*50)
-  print("✗ NO SOLUTION FOUND")
-  print("="*50)
+  if solve():
+    print("\n\n" + "="*50)
+    print("✓ SOLUTION FOUND!")
+    print("="*50)
+    print("Board:")
+    placements = [(place, tile, rotation) for place, (tile, rotation) in enumerate(board)]
+    for place, tile, rotation in placements:
+      print(f"  Place {place}: tile {bin(tile)} rotated {rotation} times")
+    
+  else:
+    print("\n\n" + "="*50)
+    print("✗ NO SOLUTION FOUND")
+    print("="*50)
