@@ -1,8 +1,8 @@
+from operator import le
 import random
 import sys
-from types import NoneType
-from typing import List, Tuple
-import board_canvas
+from time import sleep
+from typing import List
 from board_canvas import BoardCanvas
 
 # Enable unbuffered stdout for single character output
@@ -116,8 +116,9 @@ def ror6(x, n=1):
     n %= 6
     return ((x >> n) | (x << (6 - n))) & 0b111111
 
-def may_place_tile(place, tile):
-  rotated_tile = tile
+def may_place_tile(place, tile_index):
+  tile = TILES[tile_index]
+
   board_edges = BOARD_EDGES.get(place) or []
   neighbors = BOARD[place]
   
@@ -125,7 +126,7 @@ def may_place_tile(place, tile):
     # Check board edges
     valid = True
     for side, edge_polarity in board_edges:
-      if ((rotated_tile >> side) & 1) == edge_polarity:
+      if ((tile >> side) & 1) == edge_polarity:
         valid = False
         break
     
@@ -134,10 +135,11 @@ def may_place_tile(place, tile):
       for nbplace, side in neighbors:
         nbentry = board[nbplace]
         if nbentry is not None:
-          nbtile, nbrotation = nbentry
+          nbtile_index, nbrotation = nbentry
+          nbtile = TILES[nbtile_index]
           nbside = (side + 3) % 6
           nbpolarity = (nbtile >> ((nbside + nbrotation) % 6)) & 1
-          if ((rotated_tile >> side) & 1) == nbpolarity:
+          if ((tile >> side) & 1) == nbpolarity:
             valid = False
             break
       
@@ -145,16 +147,19 @@ def may_place_tile(place, tile):
         return rotation
     
     # Rotate tile for next iteration
-    rotated_tile = ror6(rotated_tile)
+    tile = ror6(tile)
   
   return None
 
-def place_any_tile(place, tiles):
-  for i, tile in enumerate(tiles):
-    rotation = may_place_tile(place, tile)
+def place_tile(place, tile_index, rotation):
+  board[place] = (tile_index, rotation)
+
+def place_any_tile(place, tile_indexes):
+  for i, tile_index in enumerate(tile_indexes):
+    rotation = may_place_tile(place, tile_index)
     if rotation is not None:
-      board[place] = (tile, rotation)
-      tiles.pop(i)
+      board[place] = (tile_index, rotation)
+      tile_indexes.pop(i)
       return True
   return False
 
@@ -165,6 +170,9 @@ board = [None] * 19
 
 backtrace: List = []
 
+canvas = BoardCanvas(board)
+canvas.show()
+
 attempts = 0
 MAX_ATTEMPTS = 100000
 
@@ -172,15 +180,14 @@ def solve():
   """Iterative backtracking algorithm - tries all tiles for each place."""
   global attempts
 
-  canvas = BoardCanvas(board)
-  canvas.show()
-  
   place = 0
-  tiles = random.sample(TILES.copy(), len(TILES))
+  tile_indexes = random.sample(range(len(TILES)), len(TILES))
   
   while True:
     if not canvas.is_alive():
         break
+    
+    sleep(1)
 
     # Safety check
     attempts += 1
@@ -197,8 +204,8 @@ def solve():
     canvas.draw()
 
     # Try remaining tiles for current place
-    if place_any_tile(place, tiles):
-      backtrace.append((place, tiles.copy()))
+    if place_any_tile(place, tile_indexes):
+      backtrace.append((place, tile_indexes.copy()))
       place += 1
     else:
       # Tile could not be placed.
@@ -210,29 +217,13 @@ def solve():
       sys.stdout.write('⟲')
       sys.stdout.flush()
 
-      place, tiles = backtrace.pop()
+      place, tile_indexes = backtrace.pop()
 
-      tile, _ = board[place]
-      tiles.append(tile)
+      tile_index, _ = board[place]
+      tile_indexes.append(tile_index)
       
 
 
 if __name__ == "__main__":
-  # Run the solver
-  print("Starting solver...")
-  print(f"Total tiles: {len(TILES)}")
-  print("="*50)
-
-  if solve():
-    print("\n\n" + "="*50)
-    print("✓ SOLUTION FOUND!")
-    print("="*50)
-    print("Board:")
-    placements = [(place, tile, rotation) for place, (tile, rotation) in enumerate(board)]
-    for place, tile, rotation in placements:
-      print(f"  Place {place}: tile {bin(tile)} rotated {rotation} times")
-    
-  else:
-    print("\n\n" + "="*50)
-    print("✗ NO SOLUTION FOUND")
-    print("="*50)
+  result = solve()
+  canvas.keep_alive()
