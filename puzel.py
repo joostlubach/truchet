@@ -153,29 +153,29 @@ def may_place_tile(place, tile_index):
   
   return None
 
-def place_tile(place, tile_index, rotation):
-  board[place] = (tile_index, rotation)
+def place_tile(place, tile_indexes, index, rotation):
+  tile = tile_indexes[index]
+  tile_indexes.pop(index)
+  board[place] = (tile, rotation)
 
 def place_valid_tile(place, tile_indexes):
   for i, tile_index in enumerate(tile_indexes):
     rotation = may_place_tile(place, tile_index)
     if rotation is not None:
-      board[place] = (tile_index, rotation)
-      tile_indexes.pop(i)
+      place_tile(place, tile_indexes, i, rotation)
       return True
   return False
 
 # type Placement = Tuple[int, int]  # (tile, rotation)
-
-# board: List[Placement | NoneType]
 board = [None] * 19
 
-backtrace: List = []
-
-def solve():
-  """Iterative backtracking algorithm - tries all tiles for each place."""
+def solve(tile_indexes = list(range(len(TILES)))):
+  backtrace: List = []
+  
   place = 0
-  tile_indexes = list(range(len(TILES)))
+  while board[place] is not None:
+    place += 1
+
   if rnd:
     tile_indexes = random.sample(tile_indexes, len(tile_indexes))
   
@@ -206,7 +206,10 @@ def solve():
     # Try remaining tiles for current place
     if place_valid_tile(place, tile_indexes):
       backtrace.append((place, tile_indexes.copy()))
+      # go to the next unfilled place
       place += 1
+      while board[place] is not None:
+        place += 1
       if place == 19:
         return True
 
@@ -223,11 +226,6 @@ def solve():
 
       place, tile_indexes = backtrace.pop()
       board[place] = None
-
-      # tile_index, _ = board[place]
-      # tile_indexes.append(tile_index)
-
-paused = False
 
 def toggle_pause(event=None):
   global paused
@@ -261,6 +259,7 @@ signal.signal(signal.SIGINT, signal_handler)
 visualize = '-vis' in sys.argv
 slow = '-slow' in sys.argv
 silent = '-silent' in sys.argv
+paused = '-paused' in sys.argv
 rnd = '-rnd' in sys.argv
 
 if visualize:
@@ -272,22 +271,30 @@ else:
 
 if __name__ == "__main__":
   try:
-    result = solve()
+    tile_indexes = list(range(len(TILES)))
+
+    place_tile(4, tile_indexes, 0, 2)
+    place_tile(5, tile_indexes, 0, 3)
+    place_tile(8, tile_indexes, 0, 4)
+    place_tile(10, tile_indexes, 0, 4)
+    place_tile(13, tile_indexes, 0, 0)
+    place_tile(14, tile_indexes, 0, 5)
+
+    canvas.draw()
+
+    result = solve(tile_indexes)
 
     if result:
       print("✅ Solved!")
       print_board(board)
       if canvas:
         canvas.draw()
+        canvas.root.mainloop()
       else:
         sys.exit(0)
     else:
       print("❌ No solution found")
-      if not canvas:
-        sys.exit(1)
-    
-    if canvas:
-      canvas.root.mainloop()
+      sys.exit(1)
   except KeyboardInterrupt:
     print("\n\n🛑 Interrupted by user.")
     if canvas:
