@@ -1,8 +1,10 @@
 from operator import le
 import random
+import re
 import signal
 import sys
 from time import sleep
+from turtle import back
 from typing import List
 from board_canvas import BoardCanvas
 
@@ -120,8 +122,8 @@ def ror6(x, n=1):
     n %= 6
     return ((x >> n) | (x << (6 - n))) & 0b111111
 
-def may_place_tile_with_rotation(place, tile_index, rotation):
-  tile = rol6(TILES[tile_index], rotation)
+def may_place_tile_with_rotation(board, place, tile, rotation):
+  tile = rol6(tile, rotation)
 
   board_edges = BOARD_EDGES.get(place) or []
   neighbors = NEIGHBORS[place]
@@ -146,39 +148,38 @@ def may_place_tile_with_rotation(place, tile_index, rotation):
       
   return True
 
-def may_place_tile(place, tile_index):
-  for rotation in range(6):
-    if may_place_tile_with_rotation(place, tile_index, rotation):
-      return rotation
-  
+def place_tile(board, remaining, place, tilenum, rotation):
+  remaining.pop(remaining.index(tilenum))
+  board[place] = (tilenum, rotation)
+
+def next_available_place(board, start = 0):
+  for place in range(start, 19):
+    if board[place] is None:
+      return place
   return None
 
-def place_tile(place, tile_indexes, index, rotation):
-  tile = tile_indexes[index]
-  tile_indexes.pop(index)
-  board[place] = (tile, rotation)
+def prev_available_place(board, start = 18):
+  for place in range(start, -1, -1):
+    if board[place] is None:
+      return place
+  return None
 
-def place_valid_tile(place, tile_indexes):
-  for i, tile_index in enumerate(tile_indexes):
-    rotation = may_place_tile(place, tile_index)
-    if rotation is not None:
-      place_tile(place, tile_indexes, i, rotation)
-      return True
-  return False
+def solve(board = [None] * 19, stack = list(range(len(TILES)))):
+  global canvas
+  backtrace = list()
+  step = 0
 
-# type Placement = Tuple[int, int]  # (tile, rotation)
-board = [None] * 19
-
-def solve(tile_indexes = list(range(len(TILES)))):
-  backtrace: List = []
-  
-  place = 0
-  while board[place] is not None:
-    place += 1
-
+  # Randomize tile order if requested
   if rnd:
-    tile_indexes = random.sample(tile_indexes, len(tile_indexes))
-  
+    stack = random.sample(stack, len(stack))
+
+  remaining = stack.copy()
+
+  # Keep track of the current place, tile, and rotation.
+  place = next_available_place(board)
+  tile_index = 0
+  rotation = 0
+
   while True:
     if canvas and not canvas.is_alive():
         raise SystemExit(2)
@@ -189,43 +190,78 @@ def solve(tile_indexes = list(range(len(TILES)))):
     # Check if paused
     if paused:
       if canvas:
-        canvas.root.update()  # Keep window responsive
-      sleep(0.05)  # Small delay to reduce CPU usage
+        canvas.root.update()
+      sleep(0.05)
       continue
 
     if slow:
       sleep(0.1)
-    
-    if not silent:
-      sys.stdout.write('.')
-      sys.stdout.flush()
 
-    if canvas:
-      canvas.draw()
+    step += 1
+    tilenum = remaining[tile_index]
 
-    # Try remaining tiles for current place
-    if place_valid_tile(place, tile_indexes):
-      backtrace.append((place, tile_indexes.copy()))
-      # go to the next unfilled place
-      place += 1
-      while board[place] is not None:
-        place += 1
-      if place == 19:
+    if may_place_tile_with_rotation(board, place, TILES[tilenum], rotation):
+      if not silent:
+        sys.stdout.write('.')
+        sys.stdout.flush()
+
+      # Keep track of this placed tile for backtracking. Remember the last used tile index and rotation, and which
+      # tiles remain to be placed.
+      backtrace.append((place, tile_index, rotation, remaining.copy()))
+
+      # Place the tile and advance to the next empty space.
+      place_tile(board, remaining, place, tilenum, rotation)
+      place = next_available_place(board, place + 1)
+      tile_index = 0
+      rotation = 0
+  
+      if canvas:
+        canvas.draw()
+
+      if place is None:
         return True
 
-    else:
-      # Tile could not be placed.
 
-      if not backtrace:
-        # Can't backtrack further we're done.
-        return False
+    else:
+
+      # Try the next rotation, or the next tile if all rotations are tried.
+      rotation += 1
+      if rotation == 6:
+        rotation = 0
+        tile_index += 1
+
+      if tile_index < len(remaining):
+        continue
+
+      # We've exhausted all options for this place, backtrack.
 
       if not silent:
         sys.stdout.write('⟲')
         sys.stdout.flush()
 
-      place, tile_indexes = backtrace.pop()
-      board[place] = None
+      # Backtrace until we can try the next rotation or tile.
+      frame = backtrack(board, backtrace)
+      if frame is None:
+        return False
+    
+      (place, tile_index, rotation, remaining) = frame
+
+      # Try the next rotation, or the next tile if all rotations are tried.
+      rotation += 1
+      if rotation == 6:
+        rotation = 0
+        tile_index += 1
+
+def backtrack(board, backtrace):
+  while True:
+    if not backtrace:
+      return None
+
+    (place, tile_index, rotation, remaining) = backtrace.pop()
+    board[place] = None
+
+    if rotation < 5 or tile_index < len(remaining) - 1:
+      return (place, tile_index, rotation, remaining)
 
 def toggle_pause(event=None):
   global paused
@@ -262,27 +298,28 @@ silent = '-silent' in sys.argv
 paused = '-paused' in sys.argv
 rnd = '-rnd' in sys.argv
 
-if visualize:
-  canvas = BoardCanvas(board)
-  canvas.show()
-  canvas.root.bind('<space>', toggle_pause)
-else:
-  canvas = None
-
 if __name__ == "__main__":
   try:
+    board = [None] * 19
     tile_indexes = list(range(len(TILES)))
 
-    place_tile(4, tile_indexes, 0, 2)
-    place_tile(5, tile_indexes, 0, 3)
-    place_tile(8, tile_indexes, 0, 4)
-    place_tile(10, tile_indexes, 0, 4)
-    place_tile(13, tile_indexes, 0, 0)
-    place_tile(14, tile_indexes, 0, 5)
+    # place_tile(board, tile_indexes, 4, 0, 2)
+    # place_tile(board, tile_indexes, 5, 0, 3)
+    # place_tile(board, tile_indexes, 8, 0, 4)
+    # place_tile(board, tile_indexes, 10, 0, 4)
+    # place_tile(board, tile_indexes, 13, 0, 0)
+    # place_tile(board, tile_indexes, 14, 0, 5)
 
-    canvas.draw()
+    global canvas
+    if visualize:
+      canvas = BoardCanvas(board)
+      canvas.show()
+      canvas.draw()
+      canvas.root.bind('<space>', toggle_pause)
+    else:
+      canvas = None
 
-    result = solve(tile_indexes)
+    result = solve(board, tile_indexes)
 
     if result:
       print("✅ Solved!")
