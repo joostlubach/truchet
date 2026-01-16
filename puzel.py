@@ -164,14 +164,10 @@ def prev_available_place(board, start = 18):
       return place
   return None
 
-def solve(board = [None] * 19, stack = list(range(len(TILES)))):
+def solve(board, stack):
   global canvas
   backtrace = list()
   step = 0
-
-  # Randomize tile order if requested
-  if rnd:
-    stack = random.sample(stack, len(stack))
 
   remaining = stack.copy()
 
@@ -291,8 +287,16 @@ def signal_handler(sig, frame):
 
 signal.signal(signal.SIGINT, signal_handler)
 
+def ensure_canvas():
+  global canvas
+  canvas = BoardCanvas(board)
+  canvas.show()
+  canvas.draw()
+  canvas.root.bind('<space>', toggle_pause)
+
 # Check for visualization flag
 visualize = '-vis' in sys.argv
+plot = '-plot' in sys.argv
 slow = '-slow' in sys.argv
 silent = '-silent' in sys.argv
 paused = '-paused' in sys.argv
@@ -301,29 +305,33 @@ rnd = '-rnd' in sys.argv
 if __name__ == "__main__":
   try:
     board = [None] * 19
-    tile_indexes = list(range(len(TILES)))
+    stack = list(range(len(TILES)))
 
-    # place_tile(board, tile_indexes, 4, 0, 2)
-    # place_tile(board, tile_indexes, 5, 0, 3)
-    # place_tile(board, tile_indexes, 8, 0, 4)
-    # place_tile(board, tile_indexes, 10, 0, 4)
-    # place_tile(board, tile_indexes, 13, 0, 0)
-    # place_tile(board, tile_indexes, 14, 0, 5)
+    place_tile(board, stack, 4, 0, 2)
+    place_tile(board, stack, 5, 2, 3)
+    place_tile(board, stack, 8, 3, 2)
+    place_tile(board, stack, 10, 4, 5)
+    place_tile(board, stack, 13, 6, 5)
+    place_tile(board, stack, 14, 5, 4)
 
     global canvas
-    if visualize:
-      canvas = BoardCanvas(board)
-      canvas.show()
-      canvas.draw()
-      canvas.root.bind('<space>', toggle_pause)
-    else:
-      canvas = None
+    canvas = None
 
-    result = solve(board, tile_indexes)
+    if visualize:
+      ensure_canvas()
+
+    # Randomize tile order if requested
+    if rnd:
+      stack = random.sample(stack, len(stack))
+
+    result = solve(board, stack)
 
     if result:
       print("✅ Solved!")
       print_board(board)
+
+      if plot:
+        ensure_canvas()
       if canvas:
         canvas.draw()
         canvas.root.mainloop()
