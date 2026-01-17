@@ -22,12 +22,13 @@ game: Game = Game(TILES)
 canvas: BoardCanvas | None = None
 
 def toggle_pause(_event):
-  game.pause()
   if game.paused:
+    game.resume()
+    print("▶  RESUMED\n")
+  else:
+    game.pause()
     print("\n\n⏸  PAUSED")
     game.board.print()
-  else:
-    print("▶  RESUMED\n")
 
 def ensure_canvas():
   global canvas
@@ -36,14 +37,15 @@ def ensure_canvas():
   canvas.draw()
   canvas.root.bind('<space>', toggle_pause)
 
-def on_step(_step):
+def on_step(step: int):
   if slow:
     sleep(0.1)
   if canvas and not canvas.is_alive():
       raise SystemExit(2)
 
-def on_idle(_step):
+def on_idle():
   if canvas:
+    canvas.root.update()
     canvas.root.update_idletasks()
   sleep(0.1)
   
@@ -74,6 +76,7 @@ if __name__ == '__main__':
       ensure_canvas()
 
     game.on_step(on_step)
+    game.on_idle(on_idle)
     game.on_place_tile(on_place_tile)
     game.on_backtrack(on_backtrack)
     result = game.solve()
