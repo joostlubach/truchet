@@ -10,6 +10,9 @@ class Board:
     self.placements: list[tuple[int, int] | NoneType] = [None] * 19
     self.tiles = tiles
 
+  def reset(self):
+    self.placements = [None] * 19
+
   def get(self, place):
     return self.placements[place]
 
@@ -49,7 +52,7 @@ class Board:
         continue
 
       nbtilenum, nbrotation = nbentry
-      nbtile = rol6(self.tiles[nbtilenum], nbrotation)
+      nbtile = rol6(self.tiles[nbtilenum - 1], nbrotation)
       nbside = (side + 3) % 6
 
       if ((tile >> side) & 1) == (nbtile >> nbside) & 1:
@@ -62,8 +65,8 @@ class Board:
       entry = self.placements[place]
       if entry is not None:
         tilenum, rotation = entry
-        tile = self.tiles[tilenum]
-        print(f"[{place:2d}] {tilenum + 1:02d} (0b{tile:06b}) (↻{rotation} = 0b{rol6(tile, rotation):06b})")
+        tile = self.tiles[tilenum - 1]
+        print(f"[{place:2d}] {tilenum:02d} (0b{tile:06b}) (↻{rotation} = 0b{rol6(tile, rotation):06b})")
       else:
         print(f"[{place:2d}] Empty")
 

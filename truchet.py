@@ -37,27 +37,28 @@ def ensure_canvas():
   canvas.draw()
   canvas.root.bind('<space>', toggle_pause)
 
-def on_step(step: int):
+def on_step(game: Game, step: int):
+  if not silent and game.step % 100 == 0:
+      sys.stdout.write(f'\n{game.step:5d} ')
   if slow:
     sleep(0.1)
   if canvas and not canvas.is_alive():
       raise SystemExit(2)
 
-def on_idle():
+def on_idle(game: Game):
   if canvas:
     canvas.root.update()
     canvas.root.update_idletasks()
   sleep(0.1)
   
-def on_place_tile(_place, _tilenum, _rotation):
+def on_place_tile(game: Game, _place, _tilenum, _rotation):
   if not silent:
     sys.stdout.write('.')
     sys.stdout.flush()
-
   if canvas:
     canvas.draw()
 
-def on_backtrack(_place, _tilenum, _rotation):
+def on_backtrack(game: Game, _place, _tilenum, _rotation):
   if not silent:
     sys.stdout.write('⇠')
     sys.stdout.flush()
@@ -71,6 +72,9 @@ if __name__ == '__main__':
 
     if rnd:
       game.stack.shuffle()
+    
+    if paused:
+      game.pause()
 
     if visualize:
       ensure_canvas()
@@ -82,7 +86,7 @@ if __name__ == '__main__':
     result = game.solve()
 
     if result:
-      print("✅ Solved!")
+      print(f"\n✅ Solved in {game.step} steps!")
       game.board.print()
 
       if plot:
@@ -93,7 +97,7 @@ if __name__ == '__main__':
       else:
         sys.exit(0)
     else:
-      print("❌ No solution found")
+      print(f"❌ No solution found after {game.step} steps.")
       sys.exit(1)
 
   except KeyboardInterrupt:

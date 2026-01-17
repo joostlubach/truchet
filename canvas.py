@@ -28,8 +28,8 @@ class BoardCanvas:
         self.border_image = load_svg("svgs/rand.svg", BOARD_WIDTH, BOARD_HEIGHT)
         self.border_image = ImageTk.PhotoImage(self.border_image)
 
-        self.tile_images_raw = [load_svg(f"svgs/{i:02d}.svg", TILE_WIDTH, TILE_HEIGHT) for i in range(1, 20)]
-        self.tile_images_raw_semi = [img.convert("RGBA").point(lambda p: p * 0.5) for img in self.tile_images_raw]
+        self.tile_images_raw = {i: load_svg(f"svgs/{i:02d}.svg", TILE_WIDTH, TILE_HEIGHT) for i in range(1, 20)}
+        self.tile_images_raw_semi = {i: img.convert("RGBA").point(lambda p: p * 0.5) for i, img in self.tile_images_raw.items()}
         self.rotated_tile_cache = {}
     
     def show(self):
@@ -67,8 +67,8 @@ class BoardCanvas:
             entry = self.board.get(place)
 
             if entry is not None:
-                tile_index, rotation = entry
-                tile_image = self.rotated_tile_image(tile_index, rotation)  
+                tilenum, rotation = entry
+                tile_image = self.rotated_tile_image(tilenum, rotation)  
                 self.canvas.create_image(x, y, image=tile_image, anchor='nw')
 
     def draw_hexagon(self, place):
@@ -100,18 +100,18 @@ class BoardCanvas:
         """Handle window close event"""
         self.close()
 
-    def rotated_tile_image(self, tile_index, rotation, semi = False):
-        if (tile_index, rotation) in self.rotated_tile_cache:
-            return self.rotated_tile_cache[(tile_index, rotation, semi)]
+    def rotated_tile_image(self, tilenum, rotation, semi = False):
+        if (tilenum, rotation) in self.rotated_tile_cache:
+            return self.rotated_tile_cache[(tilenum, rotation, semi)]
         
-        image = self.tile_images_raw[tile_index]
+        image = self.tile_images_raw[tilenum]
         if semi:
-            image = self.tile_images_raw_semi[tile_index]
+            image = self.tile_images_raw_semi[tilenum]
         angle = -rotation * 60
         rotated = image.rotate(angle, expand=False, resample=Image.BICUBIC)
 
         rotated = ImageTk.PhotoImage(rotated)
-        self.rotated_tile_cache[(tile_index, rotation, semi)] = rotated
+        self.rotated_tile_cache[(tilenum, rotation, semi)] = rotated
         return rotated
 
     def tile_position(self, place):

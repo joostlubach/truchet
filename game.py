@@ -12,24 +12,30 @@ class Game:
     self.paused = False
     self.tiles = tiles
 
-    self.backtrace: list[tuple[int, int, int, list[int]]] = []
+    self.reset()
 
-    self.on_step_callback: Callable[[], None] | None = None
-    self.on_idle_callback: Callable[[], None] | None = None
-    self.on_place_tile_callback: Callable[[int, int, int], None] | None = None
-    self.on_backtrack_callback: Callable[[int, int, int], None] | None = None
+    self.on_step_callback: Callable[[Game], None] | None = None
+    self.on_idle_callback: Callable[[Game], None] | None = None
+    self.on_place_tile_callback: Callable[[Game, int, int, int], None] | None = None
+    self.on_backtrack_callback: Callable[[Game, int, int, int], None] | None = None
 
-  def on_step(self, fn: Callable[[], None]):
+  def on_step(self, fn: 'Callable[[Game], None]'):
     self.on_step_callback = fn
 
-  def on_idle(self, fn: Callable[[], None]):
+  def on_idle(self, fn: 'Callable[[Game], None]'):
     self.on_idle_callback = fn
 
-  def on_place_tile(self, fn: Callable[[int, int, int], None]):
+  def on_place_tile(self, fn: 'Callable[[Game, int, int, int], None]'):
     self.on_place_tile_callback = fn
 
-  def on_backtrack(self, fn: Callable[[int, int, int], None]):
+  def on_backtrack(self, fn: 'Callable[[Game, int, int, int], None]'):
     self.on_backtrack_callback = fn
+
+  def reset(self):
+    self.board.reset()
+    self.stack.reset()
+    self.backtrace = []
+    self.step = -1
 
   def pause(self):
     self.paused = True
@@ -38,7 +44,6 @@ class Game:
     self.paused = False
 
   def solve(self):
-    step = -1
     remaining = self.stack.copy()
 
     self.backtrace = []
@@ -51,14 +56,15 @@ class Game:
     while True:
       # Check if paused
       if self.paused:
-        self.on_idle_callback and self.on_idle_callback()
+        self.on_idle_callback and self.on_idle_callback(self)
         continue
 
-      step += 1
-      self.on_step_callback and self.on_step_callback(step)
+      self.step += 1
+      self.on_step_callback and self.on_step_callback(self, self.step)
       tilenum = remaining.index(tile_index)
+      tile = self.tiles[tilenum - 1]
 
-      if self.board.may_place_tile_with_rotation(place, self.tiles[tilenum], rotation):
+      if self.board.may_place_tile_with_rotation(place, tile, rotation):
         # Keep track of this placed tile for backtracking. Remember the last used tile index and rotation, and which
         # tiles remain to be placed.
         self.backtrace.append((place, tile_index, rotation, remaining.copy()))
@@ -69,7 +75,7 @@ class Game:
         tile_index = 0
         rotation = 0
 
-        self.on_place_tile_callback and self.on_place_tile_callback(place, tilenum, rotation)
+        self.on_place_tile_callback and self.on_place_tile_callback(self, place, tilenum, rotation)
 
         if place is None:
           return True
@@ -107,7 +113,7 @@ class Game:
       (place, tile_index, rotation, remaining) = self.backtrace.pop()
       tilenum = remaining.index(tile_index)
       self.board.remove_tile(place)
-      self.on_backtrack_callback and self.on_backtrack_callback(place, tilenum, rotation)
+      self.on_backtrack_callback and self.on_backtrack_callback(self, place, tilenum, rotation)
 
       if rotation < 5 or tile_index < remaining.size() - 1:
         return (place, tile_index, rotation, remaining)
