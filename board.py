@@ -122,7 +122,7 @@ NEIGHBORS = [
   # Place 11. Connects to places 6 above left, 10 left, 15 below left
   [(6, 5), (10, 4), (15, 3)],
   # Place 12. Connects to places 7 above left, 8 above right, 13 right, 16 below right
-  [(7, 0), (8, 1), (13, 1), (16, 2)],
+  [(7, 5), (8, 0), (13, 1), (16, 2)],
   # Place 13. Connects to places 8 above left, 9 above right, 12 left, 14 right, 16 below left, 17 below right
   [(8, 5), (9, 0), (12, 4), (14, 1), (16, 3), (17, 2)],
   # Place 14. Connects to places 9 above left, 10 above right, 13 left, 15 right, 17 below left, 18 below right
@@ -130,7 +130,7 @@ NEIGHBORS = [
   # Place 15. Connects to places 10 above left, 11 above right, 14 left, 18 below left
   [(10, 5), (11, 0), (14, 4), (18, 3)],
   # Place 16. Connects to places 12 above left, 13 above right, 17 right
-  [(12, 0), (13, 1), (17, 1)],
+  [(12, 5), (13, 0), (17, 1)],
   # Place 17. Connects to places 13 above left, 14 above right, 16 left, 18 right
   [(13, 5), (14, 0), (16, 4), (18, 1)],
   # Place 18. Connects to places 14 above left, 15 above right, 17 left

@@ -116,7 +116,7 @@ class BoardCanvas:
 
     def tile_position(self, place):
         x0 = [187, 115, 43, 115, 187]
-        ys = [23, 147, 271, 395, 519]
+        ys = [24, 148, 272, 396, 520]
         row = self.get_place_row(place)
         col = self.get_place_col(place)
 
