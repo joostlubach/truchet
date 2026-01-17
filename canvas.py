@@ -63,7 +63,7 @@ class BoardCanvas:
         # Draw all 19 positions
         for place in range(19):
             x, y = self.tile_position(place)
-            entry = self.board[place]
+            entry = self.board.get(place)
 
             if entry is not None:
                 tile_index, rotation = entry
