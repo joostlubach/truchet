@@ -1,5 +1,6 @@
 from time import sleep
 from typing import Callable
+
 from board import Board
 from stack import Stack
 
@@ -14,11 +15,15 @@ class Game:
     self.backtrace: list[tuple[int, int, int, list[int]]] = []
 
     self.on_step_callback: Callable[[], None] | None = None
+    self.on_idle_callback: Callable[[], None] | None = None
     self.on_place_tile_callback: Callable[[int, int, int], None] | None = None
     self.on_backtrack_callback: Callable[[int, int, int], None] | None = None
 
   def on_step(self, fn: Callable[[], None]):
     self.on_step_callback = fn
+
+  def on_idle(self, fn: Callable[[], None]):
+    self.on_idle_callback = fn
 
   def on_place_tile(self, fn: Callable[[int, int, int], None]):
     self.on_place_tile_callback = fn
@@ -33,7 +38,7 @@ class Game:
     self.paused = False
 
   def solve(self):
-    step = 0
+    step = -1
     remaining = self.stack.copy()
 
     self.backtrace = []
@@ -44,14 +49,13 @@ class Game:
     rotation = 0
 
     while True:
-      self.on_step_callback and self.on_step_callback(step)
-      
       # Check if paused
       if self.paused:
-        sleep(0.05)
+        self.on_idle_callback and self.on_idle_callback()
         continue
 
       step += 1
+      self.on_step_callback and self.on_step_callback(step)
       tilenum = remaining.index(tile_index)
 
       if self.board.may_place_tile_with_rotation(place, self.tiles[tilenum], rotation):

@@ -1,14 +1,10 @@
-from operator import le
-import signal
 import sys
 from time import sleep
-from turtle import back
-from typing import List
+
 from canvas import BoardCanvas
 from game import Game
-from stack import Stack
-from tiles import TILES
 from setup import setup
+from tiles import TILES
 
 # Check for visualization flag
 visualize = '-vis' in sys.argv
@@ -25,7 +21,7 @@ sys.stdout.flush()
 game: Game = Game(TILES)
 canvas: BoardCanvas | None = None
 
-def toggle_pause():
+def toggle_pause(_event):
   game.pause()
   if game.paused:
     print("\n\n⏸  PAUSED")
@@ -45,6 +41,11 @@ def on_step(_step):
     sleep(0.1)
   if canvas and not canvas.is_alive():
       raise SystemExit(2)
+
+def on_idle(_step):
+  if canvas:
+    canvas.root.update_idletasks()
+  sleep(0.1)
   
 def on_place_tile(_place, _tilenum, _rotation):
   if not silent:

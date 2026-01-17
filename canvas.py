@@ -1,9 +1,10 @@
-from io import BytesIO
 import tkinter as tk
+from io import BytesIO
+from math import cos, radians, sin
 from tkinter import Canvas, Tk
-from PIL import Image, ImageTk
-from math import cos, sin, radians
+
 import cairosvg
+from PIL import Image, ImageTk
 
 TILE_WIDTH=160
 TILE_HEIGHT=166
