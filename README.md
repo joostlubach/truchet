@@ -53,7 +53,7 @@ pip install cairosvg pillow
 ## Programma Uitvoeren
 
 ```bash
-python3.12 truchet.py
+./truchet     # Dit voert python3.12 truchet.py uit met eventuele opties
 ```
 
 ### Commandoregel Opties
@@ -69,13 +69,13 @@ python3.12 truchet.py
 
 ```bash
 # Los op en toon resultaat
-python3.12 truchet.py -plot
+./truchet -plot
 
 # Los op met live visualisatie
-python3.12 truchet.py -vis
+./truchet -vis
 
 # Los op met visualisatie en langzame animatie
-python3.12 truchet.py -vis -slow
+./truchet -vis -slow
 ```
 
 ## Setup
