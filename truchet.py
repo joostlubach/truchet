@@ -4,6 +4,7 @@ from time import sleep
 from canvas import BoardCanvas
 from game import Game
 from setup import setup
+from stack import Stack
 from tiles import TILES
 
 # Check for visualization flag
@@ -13,12 +14,13 @@ slow = '-slow' in sys.argv
 silent = '-silent' in sys.argv
 paused = '-paused' in sys.argv
 rnd = '-rnd' in sys.argv
+alt = '-alt' in sys.argv
 
 # Enable unbuffered stdout for single character output
 sys.stdout.reconfigure(line_buffering=True)
 sys.stdout.flush()
 
-game: Game = Game(TILES)
+game: Game = Game(rnd, alt)
 canvas: BoardCanvas | None = None
 
 def toggle_pause(_event):
@@ -33,14 +35,17 @@ def toggle_pause(_event):
     game.board.print()
 
     print("\n Backtrace:")
-    game.print_backtrace()
+    game.current_solver.print_backtrace()
 
 def ensure_canvas():
   global canvas
   canvas = BoardCanvas(game.board)
   canvas.show()
-  canvas.draw()
   canvas.root.bind('<space>', toggle_pause)
+
+def on_prepared(game: Game):
+  if canvas:
+    canvas.draw()
 
 def on_step(game: Game, step: int):
   if not silent and game.step % 100 == 0:
@@ -78,23 +83,22 @@ if __name__ == '__main__':
   try:
     setup(game)
 
-    if rnd:
-      game.stack.shuffle()
-    
     if paused:
       game.pause()
 
     if visualize:
       ensure_canvas()
 
+    game.on_prepared(on_prepared)
     game.on_step(on_step)
     game.on_idle(on_idle)
     game.on_place_tile(on_place_tile)
     game.on_backtrack(on_backtrack)
-    result = game.solve()
+    
+    solved, steps = game.solve()
 
-    if result:
-      print(f"\n✅ Solved in {game.step} steps!")
+    if solved:
+      print(f"\n✅ Solved in {steps} steps!")
       game.board.print()
 
       if plot:
@@ -105,7 +109,7 @@ if __name__ == '__main__':
       else:
         sys.exit(0)
     else:
-      print(f"❌ No solution found after {game.step} steps.")
+      print(f"❌ No solution found after {steps} steps.")
       sys.exit(1)
 
   except KeyboardInterrupt:

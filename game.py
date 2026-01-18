@@ -1,23 +1,32 @@
 from time import sleep
 from typing import Callable
 
-from board import Board
+from board import BOARD_SIZE, Board
+from solver import Solver
 from stack import Stack
 
 
 class Game:
-  def __init__(self, tiles: list[int]):
-    self.board = Board(tiles)
-    self.stack = Stack(tiles)
-    self.paused = False
-    self.tiles = tiles
+  def __init__(self, random: bool = False, alt: bool = False):
+    self.board = Board()
+    self.stack = Stack(random)
+    self.alt = alt
+
+    self.paused: bool = False
+    self.placed_tiles: dict[int, tuple[int, int]] = {}
+    self.locked_rotations: dict[int, int] = {}
+    self.current_solver: Solver | None = None
 
     self.reset()
 
+    self.on_prepared_callback: Callable[[Game], None] | None = None
     self.on_step_callback: Callable[[Game], None] | None = None
     self.on_idle_callback: Callable[[Game], None] | None = None
     self.on_place_tile_callback: Callable[[Game, int, int, int], None] | None = None
     self.on_backtrack_callback: Callable[[Game, int, int, int], None] | None = None
+
+  def on_prepared(self, fn: 'Callable[[Game], None]'):
+    self.on_prepared_callback = fn
 
   def on_step(self, fn: 'Callable[[Game], None]'):
     self.on_step_callback = fn
@@ -32,10 +41,9 @@ class Game:
     self.on_backtrack_callback = fn
 
   def reset(self):
+    self.current_solver = None
     self.board.reset()
     self.stack.reset()
-    self.backtrace = []
-    self.step = -1
 
   def pause(self):
     self.paused = True
@@ -43,88 +51,36 @@ class Game:
   def resume(self):
     self.paused = False
 
+  def lock_rotations(self, place: int, rotations: list[int]):
+    self.locked_rotations[place] = rotations
+
+  def place_tile(self, place, tilenum, rotation):
+    self.placed_tiles[place] = (tilenum, rotation)
+
   def solve(self):
-    remaining = self.stack.copy()
+    self.reset()
 
-    self.backtrace = []
+    # If there are any pre-placed tiles, remove them from the stack.
+    for (place, (tilenum, rotation)) in self.placed_tiles.items():
+      self.stack.remove(tilenum)
+      self.board.place_tile(place, tilenum, rotation)
 
-    # Keep track of the current place, tile, and rotation.
-    place = self.board.next_available_place()
-    tile_index = 0
-    rotation = 0
+    self.on_prepared_callback and self.on_prepared_callback(self)
 
-    while True:
-      # Check if paused
-      if self.paused:
-        self.on_idle_callback and self.on_idle_callback(self)
-        continue
+    solver = Solver(self, self.remaining_places(), self.locked_rotations, self.alt)
+    self.current_solver = solver
 
-      self.step += 1
-      self.on_step_callback and self.on_step_callback(self, self.step)
-      tilenum = remaining.index(tile_index)
-      tile = self.tiles[tilenum - 1]
+    try:
+      solved = solver.solve()
+      return (solved, solver.step)
+    finally:
+      self.current_solver = None
+    
+  def remaining_places(self):
+    # Build a list of all places to solve by taking away all pre-placed tiles and those solved before.
+    places = list(range(BOARD_SIZE))
+    for place in self.placed_tiles.keys():
+      places.remove(place)
+    return places
 
-      if self.board.may_place_tile_with_rotation(place, tile, rotation):
-        # Keep track of this placed tile for backtracking. Remember the last used tile index and rotation, and which
-        # tiles remain to be placed.
-        self.backtrace.append((place, tile_index, rotation, remaining.copy()))
-
-        # Place the tile and advance to the next empty space.
-        self.place_tile(place, tilenum, rotation, stack=remaining)
-        place = self.board.next_available_place(place + 1)
-        tile_index = 0
-        rotation = 0
-
-        self.on_place_tile_callback and self.on_place_tile_callback(self, place, tilenum, rotation)
-
-        if place is None:
-          return True
-
-
-      else:
-
-        # Try the next rotation, or the next tile if all rotations are tried.
-        rotation += 1
-        if rotation == 6:
-          rotation = 0
-          tile_index += 1
-
-        if tile_index < remaining.size():
-          continue
-
-        # Backtrace until we can try the next rotation or tile.
-        frame = self.backtrack()
-        if frame is None:
-          return False
-      
-        (place, tile_index, rotation, remaining) = frame
-
-        # Try the next rotation, or the next tile if all rotations are tried.
-        rotation += 1
-        if rotation == 6:
-          rotation = 0
-          tile_index += 1
-
-  def backtrack(self):
-    while True:
-      if not self.backtrace:
-        return None
-
-      (place, tile_index, rotation, remaining) = self.backtrace.pop()
-      tilenum = remaining.index(tile_index)
-      self.board.remove_tile(place)
-      self.on_backtrack_callback and self.on_backtrack_callback(self, place, tilenum, rotation)
-
-      if rotation < 5 or tile_index < remaining.size() - 1:
-        return (place, tile_index, rotation, remaining)
-
-
-  def place_tile(self, place, tilenum, rotation, *, stack = None):
-    stack = self.stack if stack is None else stack
-    stack.remove(tilenum)
-    self.board.place_tile(place, tilenum, rotation)
-
-
-  def print_backtrace(self):
-    for (place, tilenum, rotation, remaining) in self.backtrace:
-      print(f'[{place}]: {tilenum} (↻{rotation}), remaining: {remaining.tilenums}')
+  

@@ -1,16 +1,21 @@
 import random
 
+from tiles import TILES
+
 
 class Stack:
   
-  def __init__(self, tiles: list[int]):
-    self.tilenums = list(range(1, len(tiles) + 1))
+  def __init__(self, random: bool = False):
+    self.tilenums = list(range(1, len(TILES) + 1))
+    self.random = random
 
   def reset(self):
-    self.tilenums = list(range(1, len(self.tilenums) + 1))
+    self.tilenums = list(range(1, len(TILES) + 1))
+    if self.random:
+      self.shuffle()
 
   def copy(self):
-    new_stack = Stack([])
+    new_stack = Stack(self.random)
     new_stack.tilenums = self.tilenums.copy()
     return new_stack
   

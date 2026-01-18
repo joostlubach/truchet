@@ -27,21 +27,13 @@ from game import Game
 # Deze patterns zijn trouwens onoplosbaar. Succes!
 
 def setup(game: Game):
-  # pattern2(game)
+  pattern1(game)
   pass
 
 def pattern1(game: Game):
-  game.place_tile(4, 1, 2)
-  game.place_tile(5, 2, 3)
-  game.place_tile(8, 3, 1)
-  game.place_tile(10, 4, 4)
-  game.place_tile(13, 5, 0)
-  game.place_tile(14, 6, 5)
-
-def pattern2(game: Game):
-  game.place_tile(4, 1, 5)
-  game.place_tile(5, 2, 0)
-  game.place_tile(8, 3, 4)
-  game.place_tile(10, 4, 1)
-  game.place_tile(13, 5, 3)
-  game.place_tile(14, 6, 2)
+  game.lock_rotations(4, [2, 5])
+  game.lock_rotations(5, [3, 6])
+  game.lock_rotations(8, [1, 4])
+  game.lock_rotations(10, [1, 4])
+  game.lock_rotations(13, [0, 3])
+  game.lock_rotations(14, [2, 5])

@@ -1,17 +1,17 @@
 from types import NoneType
 
+from tiles import TILES
 from util import rol6
 
 
 class Board:
 
-  def __init__(self, tiles: list[int] = []):
+  def __init__(self):
     # (tilenum, rotation) or None
-    self.placements: list[tuple[int, int] | NoneType] = [None] * 19
-    self.tiles = tiles
+    self.placements: list[tuple[int, int] | NoneType] = [None] * BOARD_SIZE
 
   def reset(self):
-    self.placements = [None] * 19
+    self.placements = [None] * BOARD_SIZE
 
   def get(self, place):
     return self.placements[place]
@@ -34,7 +34,8 @@ class Board:
         return place
     return None
   
-  def may_place_tile_with_rotation(self, place, tile, rotation):
+  def may_place_tile_with_rotation(self, place, tilenum, rotation):
+    tile = TILES.get(tilenum)
     tile = rol6(tile, rotation)
 
     board_edges = BOARD_EDGES.get(place) or []
@@ -52,7 +53,7 @@ class Board:
         continue
 
       nbtilenum, nbrotation = nbentry
-      nbtile = rol6(self.tiles[nbtilenum - 1], nbrotation)
+      nbtile = rol6(TILES.get(nbtilenum), nbrotation)
       nbside = (side + 3) % 6
 
       if ((tile >> side) & 1) == (nbtile >> nbside) & 1:
@@ -65,7 +66,7 @@ class Board:
       entry = self.placements[place]
       if entry is not None:
         tilenum, rotation = entry
-        tile = self.tiles[tilenum - 1]
+        tile = TILES.get(tilenum)
         print(f"[{place:2d}] {tilenum:02d} (0b{tile:06b}) (↻{rotation} = 0b{rol6(tile, rotation):06b})")
       else:
         print(f"[{place:2d}] Empty")
@@ -95,6 +96,8 @@ class Board:
 #        5  0
 #      4      1
 #        3  2
+
+BOARD_SIZE = 19
 
 NEIGHBORS = [
   # Place 0. Connects to places 1 on the right, 3 below left, 4 below right
