@@ -28,7 +28,12 @@ def toggle_pause(_event):
   else:
     game.pause()
     print("\n\n⏸  PAUSED")
+
+    print("\n Board:")
     game.board.print()
+
+    print("\n Backtrace:")
+    game.print_backtrace()
 
 def ensure_canvas():
   global canvas
@@ -40,8 +45,6 @@ def ensure_canvas():
 def on_step(game: Game, step: int):
   if not silent and game.step % 100 == 0:
       sys.stdout.write(f'\n{game.step:5d} ')
-  if slow:
-    sleep(0.1)
   if canvas and not canvas.is_alive():
       raise SystemExit(2)
 
@@ -55,6 +58,8 @@ def on_place_tile(game: Game, _place, _tilenum, _rotation):
   if not silent:
     sys.stdout.write('.')
     sys.stdout.flush()
+  if slow:
+    sleep(0.1)
   if canvas:
     canvas.draw()
 
@@ -62,6 +67,9 @@ def on_backtrack(game: Game, _place, _tilenum, _rotation):
   if not silent:
     sys.stdout.write('⇠')
     sys.stdout.flush()
+
+  if slow:
+    sleep(0.1)
 
   if canvas:
     canvas.draw()

@@ -124,3 +124,7 @@ class Game:
     stack.remove(tilenum)
     self.board.place_tile(place, tilenum, rotation)
 
+
+  def print_backtrace(self):
+    for (place, tilenum, rotation, remaining) in self.backtrace:
+      print(f'[{place}]: {tilenum} (↻{rotation}), remaining: {remaining.tilenums}')

@@ -25,4 +25,3 @@ class Stack:
 
   def remove(self, tilenum):
     self.tilenums.remove(tilenum)
-
