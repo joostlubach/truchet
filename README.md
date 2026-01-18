@@ -64,6 +64,7 @@ pip install cairosvg pillow
 - `-silent` - Onderdruk voortgangsoutput
 - `-paused` - Start in pauze-modus (druk op spatie om te hervatten)
 - `-rnd` - Randomiseer tegelvolgorde
+- `-alt` - Is langzamer
 
 ### Voorbeelden
 
